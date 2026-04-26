@@ -1,0 +1,113 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: frontend
+  name: frontend
+  namespace: bootcamp              # ✅ explicit namespace — never rely on context default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0           # ✅ zero-downtime — new pod must be Ready before old is killed
+  template:
+    metadata:
+      labels:
+        app: frontend
+        app.kubernetes.io/version: "sha-ea24a13"   # ✅ version label aids debugging & rollouts
+    spec:
+      # ✅ Spread replicas across nodes — prevents both pods landing on the same node
+      topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app: frontend
+
+      # ✅ Least-privilege security — pod cannot escalate privileges at OS level
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+
+      containers:
+      - image: thelogicguy/devopsbootcamp-frontend:sha-d7075aa
+        name: devopsbootcamp-frontend
+        env:
+        - name: HOSTNAME
+          value: "0.0.0.0"
+
+        ports:
+        - containerPort: 3000     # ✅ declare the port — required for probes & Services to work cleanly
+          name: http
+          protocol: TCP
+
+        # ✅ Container-level security — drop all Linux capabilities, read-only filesystem
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+
+        # ✅ Next.js / React apps need a writable /tmp for SSR cache — mount as emptyDir
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: cache
+          mountPath: /app/.next/cache   # adjust path if not Next.js
+
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+
+        # ✅ Fails startup probe → container never becomes Ready → no traffic sent to it
+        startupProbe:
+          httpGet:
+            path: /
+            port: http
+          failureThreshold: 12        # gives app 12 × 5s = 60s to boot before K8s gives up
+          periodSeconds: 5
+
+        # ✅ Fails readiness → pod removed from Service endpoints (no traffic) but not restarted
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          failureThreshold: 3
+
+        # ✅ Fails liveness → pod restarted — use a lightweight endpoint, not one that hits DB
+        livenessProbe:
+          httpGet:
+            path: /
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 30
+          failureThreshold: 3
+
+        # ✅ Graceful shutdown — lets in-flight requests finish before pod is killed
+        lifecycle:
+          preStop:
+            exec:
+              command: ["/bin/sh", "-c", "sleep 5"]
+
+      # ✅ Graceful termination window — must be > preStop sleep + longest request duration
+      terminationGracePeriodSeconds: 30
+
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: cache
+        emptyDir: {}

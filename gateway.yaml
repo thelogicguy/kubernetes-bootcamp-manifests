@@ -1,0 +1,68 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: bootcamp-gateway
+  namespace: bootcamp-infra
+spec:
+  gatewayClassName: cilium
+  infrastructure:
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-type: "nlb"                    
+      service.beta.kubernetes.io/aws-load-balancer-internal: "false"              
+      service.beta.kubernetes.io/aws-load-balancer-cross-zone-load-balancing-enabled: "true"
+  listeners:
+    - name: https-apex
+      protocol: HTTPS
+      port: 443
+      hostname: "thelogicguy-leap.xyz"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: bootcamp-tls-secret
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: https-api
+      protocol: HTTPS
+      port: 443
+      hostname: "api.thelogicguy-leap.xyz"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: bootcamp-tls-secret
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: http-apex
+      protocol: HTTP
+      port: 80
+      hostname: "thelogicguy-leap.xyz"
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: http-api
+      protocol: HTTP
+      port: 80
+      hostname: "api.thelogicguy-leap.xyz"
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: https-argocd
+      protocol: HTTPS
+      port: 443
+      hostname: "argocd.thelogicguy-leap.xyz"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: argocd-tls-secret  
+            namespace: argocd
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: http-argocd
+      protocol: HTTP
+      port: 80
+      hostname: "argocd.thelogicguy-leap.xyz"
+      allowedRoutes:
+        namespaces:
+          from: All

@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: backend
+  name: backend
+  namespace: bootcamp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0        # ensures zero-downtime — no pods killed before new ones are ready
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      # ✅ Init container runs ONCE before any app replica starts
+      # Kubernetes guarantees all initContainers complete successfully
+      # before the main containers are started — so only one migration
+      # runs regardless of replica count
+      initContainers:
+      - name: migrate
+        image: thelogicguy/devopsbootcamp-backend:latest   # same image as your app
+        command: ["pnpm", "prisma", "migrate", "deploy"]
+        envFrom:
+        - configMapRef:
+            name: backend-cm
+        - secretRef:
+            name: backend-secret
+
+      containers:
+      - image: thelogicguy/devopsbootcamp-backend:latest
+        name: devopsbootcamp-backend
+        envFrom:
+        - configMapRef:
+            name: backend-cm
+        - secretRef:
+            name: backend-secret
+        ports:
+        - containerPort: 3001
+        # ✅ Always define resource limits in production
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        # ✅ Tells K8s when the app is truly ready to receive traffic
+        readinessProbe:
+          httpGet:
+            path: /api/health
+            port: 3001
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        # ✅ Tells K8s when to restart a crashed/hung container
+        livenessProbe:
+          httpGet:
+            path: /api/health
+            port: 3001
+          initialDelaySeconds: 30
+          periodSeconds: 30

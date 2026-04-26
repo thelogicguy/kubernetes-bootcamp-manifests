@@ -1,0 +1,13 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bootcamp-tls
+  namespace: bootcamp-infra
+spec:
+  secretName: bootcamp-tls-secret
+  issuerRef:
+    name: bootcamp-issuer
+    kind: ClusterIssuer
+  dnsNames:
+    - thelogicguy-leap.xyz
+    - api.thelogicguy-leap.xyz

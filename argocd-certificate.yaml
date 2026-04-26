@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: argocd-cert
+  namespace: argocd
+spec:
+  secretName: argocd-tls-secret
+  issuerRef:
+    name: bootcamp-issuer       
+    kind: ClusterIssuer
+  dnsNames:
+    - argocd.thelogicguy-leap.xyz

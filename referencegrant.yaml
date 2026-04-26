@@ -1,0 +1,29 @@
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: allow-bootcamp-routes
+  namespace: bootcamp-infra    # same namespace as the Gateway
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: bootcamp      # allow HTTPRoutes from this namespace...
+  to:
+    - group: gateway.networking.k8s.io
+      kind: Gateway            # ...to attach to Gateways here
+
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: argocd-tls-grant
+  namespace: argocd              # namespace WHERE the secret lives
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      namespace: bootcamp-infra  # namespace WHERE the gateway lives
+  to:
+    - group: ""
+      kind: Secret
+      name: argocd-tls-secret    # the exact secret name
