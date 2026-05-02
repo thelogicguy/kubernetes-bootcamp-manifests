@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: frontend
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/thelogicguy/kubernetes-bootcamp-manifests.git
+    targetRevision: HEAD
+    path: applications
+    directory:
+      include: |
+        frontend.yaml
+        service-frontend.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bootcamp
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
