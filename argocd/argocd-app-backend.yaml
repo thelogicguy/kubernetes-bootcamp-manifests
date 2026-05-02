@@ -6,13 +6,12 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/thelogicguy/kubernetes-bootcamp-manifests
+    repoURL: https://github.com/thelogicguy/kubernetes-bootcamp-manifests.git
     targetRevision: HEAD
     path: applications
     directory:
-      include: |
-        backend.yaml
-        service-backend.yaml
+      recurse: true
+      include: "{backend.yaml,service-backend.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: bootcamp
